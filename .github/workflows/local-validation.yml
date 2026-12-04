@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jarz/Epi-Info-Workspace
-          ref: be26b8d8d80f1e6d35b21b947586b2e10c9e1920
+          ref: 7e5b444a764f13f00bcb978cf14cdeb76e675dd9
           path: Epi-Info-Workspace
 
       - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
