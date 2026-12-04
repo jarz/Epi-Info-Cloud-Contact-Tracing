@@ -1,0 +1,61 @@
+name: Cloud Local Validation
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-validation:
+    name: Build and test local Cloud projects
+    runs-on: windows-2022
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Epi-Info-Cloud-Contact-Tracing
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: jarz/Epi-Info-Workspace
+          ref: be26b8d8d80f1e6d35b21b947586b2e10c9e1920
+          path: Epi-Info-Workspace
+
+      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+
+      - name: Prepare legacy framework reference assemblies
+        shell: pwsh
+        run: |
+          & "$env:GITHUB_WORKSPACE\Epi-Info-Workspace\eng\Initialize-Build.ps1"
+
+      - name: Build and test local Cloud projects
+        shell: pwsh
+        run: |
+          $workspace = Join-Path $env:GITHUB_WORKSPACE 'Epi-Info-Workspace'
+          $root = $env:GITHUB_WORKSPACE
+          & (Join-Path $workspace 'eng\Invoke-CloudMetadataBaseline.ps1') -Root $root
+          & (Join-Path $workspace 'eng\Invoke-CloudResourceBaseline.ps1') -Root $root
+          & (Join-Path $workspace 'eng\Invoke-CloudCosmosBaseline.ps1') -Root $root
+
+      - name: Upload local test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloud-local-test-results
+          path: |
+            Epi-Info-Workspace/artifacts/tests/CloudMetadata/*.trx
+            Epi-Info-Workspace/artifacts/tests/CloudMetadata/*-result-*.json
+            Epi-Info-Workspace/artifacts/tests/CloudResource/*.trx
+            Epi-Info-Workspace/artifacts/tests/CloudResource/*-result-*.json
+            Epi-Info-Workspace/artifacts/tests/CloudCosmos/*.trx
+            Epi-Info-Workspace/artifacts/tests/CloudCosmos/*-result-*.json
+          if-no-files-found: warn
